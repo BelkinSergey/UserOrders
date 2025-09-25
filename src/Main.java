@@ -19,29 +19,39 @@ public class Main {
         fillCustomersOrder();
 
         //1. Получите список продуктов из категории "Books" с ценой более 100.
-        List<Product> productsWhenPriceOver100 = productMap.values().stream()
-                .filter(product -> product.getCategory().equalsIgnoreCase("Books"))
-                .filter(product -> product.getPrice().compareTo(new BigDecimal("100")) > 0)
+        List<Product> productsWhenPriceOver100 = customers.stream()
+                .flatMap(customer -> customer.getOrders().stream()
+                        .flatMap(order -> order.getProducts().stream()
+                                .filter(product -> product.getCategory().equalsIgnoreCase("Books"))
+                                .filter(product -> product.getPrice().compareTo(new BigDecimal("100")) > 0)
+                        )
+                )
                 .toList();
         System.out.println("Задача1");
         productsWhenPriceOver100.forEach(System.out::println);
 
         //2. Получите список заказов с продуктами из категории "Children's products".
-        List<Order> productChildrensCategory = orderMap.values().stream()
-                .filter(order -> order.getProducts().stream()
-                        .anyMatch(product -> product.getCategory().equalsIgnoreCase("childrens products"))
+        List<Order> productChildrensCategory = customers.stream()
+                .flatMap(customer -> customer.getOrders().stream()
+                        .filter(order -> order.getProducts().stream()
+                                .anyMatch(product -> product.getCategory().equalsIgnoreCase("childrens products"))
+                        )
+
                 )
                 .toList();
         System.out.println("Задача2");
         productChildrensCategory.forEach(order -> System.out.println(order.getProducts()));
 
         //3. Получите список продуктов из категории "Toys" и примените скидку 10% и получите сумму всех продуктов.
-        BigDecimal totalPrice = productMap.values().stream()
-                .filter(product -> product.getCategory().equalsIgnoreCase("Toys"))
+        BigDecimal totalPrice = customers.stream()
+                .flatMap(customer -> customer.getOrders().stream()
+                        .flatMap(order -> order.getProducts().stream()
+                                .filter(product -> product.getCategory().equalsIgnoreCase("Toys"))))
                 .map(product -> product.getPrice().multiply(new BigDecimal("0.9")))
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
         System.out.println("Задача3");
         System.out.println(totalPrice);
+
 
         //4. Получите список продуктов, заказанных клиентом второго уровня между 01-фев-2021 и 01-апр-2021.
         List<Product> productsByClient = customers.stream()
@@ -53,8 +63,10 @@ public class Main {
                 .toList();
 
         //5. Получите топ 2 самые дешевые продукты из категории "Books".
-        List<Product> minTopTwo = productMap.values().stream()
-                .filter(product -> product.getCategory().equalsIgnoreCase("Books"))
+        List<Product> minTopTwo = customers.stream()
+                .flatMap(customer -> customer.getOrders().stream()
+                        .flatMap(order -> order.getProducts().stream()
+                                .filter(product -> product.getCategory().equalsIgnoreCase("Books"))))
                 .sorted(Comparator.comparing(Product::getPrice))
                 .limit(2)
                 .toList();
@@ -62,7 +74,8 @@ public class Main {
         System.out.println(minTopTwo);
 
         //6. Получите 3 самых последних сделанных заказа.
-        List<Order> lastOrders = orderMap.values().stream()
+        List<Order> lastOrders = customers.stream()
+                .flatMap(customer -> customer.getOrders().stream())
                 .sorted(Comparator.comparing(Order::getOrderDate).reversed())
                 .limit(3)
                 .toList();
@@ -70,7 +83,8 @@ public class Main {
         System.out.println(lastOrders);
 
         //7. Получите список заказов, сделанных 15-марта-2021, выведите id заказов в консоль и затем верните список их продуктов.
-        List<Long> ordersId = orderMap.values().stream()
+        List<Long> ordersId = customers.stream()
+                .flatMap(customer -> customer.getOrders().stream())
                 .filter(order -> order.getOrderDate().equals(LocalDate.of(2021, 3, 15)))
                 .map(Order::getId)
                 .toList();
@@ -83,25 +97,30 @@ public class Main {
         productsOfId.forEach(System.out::println);
 
         // 8. Рассчитайте общую сумму всех заказов, сделанных в феврале 2021.
-        BigDecimal totalpriceOfProducts = orderMap.values().stream()
-                .filter(order -> order.getOrderDate().getYear() == 2021 && order.getOrderDate().getMonthValue() == 2)
+        BigDecimal sum = customers.stream()
+                .flatMap(customer -> customer.getOrders().stream()
+                        .filter(order -> order.getOrderDate().isBefore(LocalDate.of(2021, 3, 1)) && order.getOrderDate().isAfter(LocalDate.of(2021, 1, 31))))
                 .flatMap(order -> order.getProducts().stream())
-                .map(product -> productMap.get(product.getId()).getPrice())
+                .map(Product::getPrice)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
+        System.out.println(sum);
 
         // 9. Рассчитайте средний платеж по заказам, сделанным 14-марта-2021.
-        List<Product> avargePaymentOfOrders = orderMap.values().stream()
+        List<Product> averagePaymentOfOrders = customers.stream()
+                .flatMap(customer -> customer.getOrders().stream())
                 .filter(order -> order.getOrderDate().isEqual(LocalDate.of(2021, 3, 14)))
                 .flatMap(order -> order.getProducts().stream())
                 .toList();
-        BigDecimal avargePayment = avargePaymentOfOrders.stream()
+        BigDecimal averagePayment = averagePaymentOfOrders.stream()
                 .map(Product::getPrice)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
-        BigDecimal totalPayment = avargePayment.divide(new BigDecimal(avargePaymentOfOrders.size()), 2, RoundingMode.HALF_UP);
+        BigDecimal totalPayment = averagePayment.divide(new BigDecimal(averagePaymentOfOrders.size()), 2, RoundingMode.HALF_UP);
 
         //10. Получите набор статистических данных (сумма, среднее, максимум, минимум, количество) для всех продуктов категории "Книги".
-        List<Product> books = productMap.values().stream()
-                .filter(product -> product.getCategory().equalsIgnoreCase("Books"))
+        List<Product> books = customers.stream()
+                .flatMap(customer -> customer.getOrders().stream()
+                        .flatMap(order -> order.getProducts().stream())
+                        .filter(product -> product.getCategory().equalsIgnoreCase("Books")))
                 .toList();
         BigDecimal sumOfBooks = books.stream()
                 .map(Product::getPrice)
@@ -115,18 +134,19 @@ public class Main {
         Optional<BigDecimal> maxSum = books.stream()
                 .map(Product::getPrice)
                 .max(BigDecimal::compareTo);
-        System.out.println("Максимальная сумма: " + maxSum.get());
+        maxSum.ifPresent(bigDecimal -> System.out.println("Максимальная сумма: " + bigDecimal));
 
         Optional<BigDecimal> minSum = books.stream()
                 .map(Product::getPrice)
                 .min(BigDecimal::compareTo);
-        System.out.println("Минимальная сумма: " + minSum.get());
+        minSum.ifPresent(bigDecimal -> System.out.println("Минимальная сумма: " + bigDecimal));
 
         int booksSize = books.size();
         System.out.println("общее количество: " + booksSize);
 
         //11. Получите данные Map<Long, Integer> → key - id заказа, value - кол-во товаров в заказе
-        Map<Long, Integer> productsInOrder = orderMap.values().stream()
+        Map<Long, Integer> productsInOrder = customers.stream()
+                .flatMap(customer -> customer.getOrders().stream())
                 .collect(Collectors.toMap(Order::getId, order -> order.getProducts().size()));
 
         //12. Создайте Map<Customer, List<Order>> → key - покупатель, value - список его заказов
@@ -134,19 +154,24 @@ public class Main {
                 .collect(Collectors.toMap(customer -> customer, customer -> customer.getOrders().stream().toList()));
 
         //13. Создайте Map<Order, Double> → key - заказ, value - общая сумма продуктов заказа.
-        Map<Order, Double> ordersProductSum = orderMap.values().stream()
+        Map<Order, Double> ordersProductSum = customers.stream()
+                .flatMap(customer -> customer.getOrders().stream())
                 .collect(Collectors.toMap(order -> order, order -> order.getProducts().stream()
                         .map(Product::getPrice)
                         .reduce(BigDecimal.ZERO, BigDecimal::add)
                         .doubleValue()));
 
         //14. Получите Map<String, List<String>> → key - категория, value - список названий товаров в категории
-        Map<String, List<String>> productsInCategory = new HashMap<>();
-        productMap.values().forEach(product -> productsInCategory.computeIfAbsent(product.getCategory(), k -> new ArrayList<>())
-                .add(product.getName()));
+        Map<String, List<String>> productsInCategory = customers.stream()
+                .flatMap(customer -> customer.getOrders().stream()
+                        .flatMap(order -> order.getProducts().stream()))
+                .collect(Collectors.groupingBy(Product::getCategory,
+                        Collectors.mapping(Product::getName, Collectors.toList())));
 
         //15. Получите Map<String, Product> → самый дорогой продукт по каждой категории.
-        Map<String, Product> overPriceProduct = productMap.values().stream()
+        Map<String, Product> overPriceProduct = customers.stream()
+                .flatMap(customer -> customer.getOrders().stream()
+                        .flatMap(order -> order.getProducts().stream()))
                 .collect(Collectors.groupingBy(Product::getCategory,
                         Collectors.collectingAndThen(Collectors.maxBy(Comparator.comparing(Product::getPrice)), Optional::get)));
     }
