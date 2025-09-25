@@ -83,17 +83,14 @@ public class Main {
         System.out.println(lastOrders);
 
         //7. Получите список заказов, сделанных 15-марта-2021, выведите id заказов в консоль и затем верните список их продуктов.
-        List<Long> ordersId = customers.stream()
+        List<Product> productsOfId = customers.stream()
                 .flatMap(customer -> customer.getOrders().stream())
                 .filter(order -> order.getOrderDate().equals(LocalDate.of(2021, 3, 15)))
-                .map(Order::getId)
+                .peek(order -> System.out.println(order.getId())) // Выводим ID в консоль
+                .flatMap(order -> order.getProducts().stream())
                 .toList();
-        System.out.println("Задача 7");
-        ordersId.forEach(System.out::println);
 
-        List<Product> productsOfId = ordersId.stream()
-                .flatMap(id -> orderMap.get(id).getProducts().stream())
-                .toList();
+        System.out.println("Задача 7");
         productsOfId.forEach(System.out::println);
 
         // 8. Рассчитайте общую сумму всех заказов, сделанных в феврале 2021.
@@ -106,15 +103,15 @@ public class Main {
         System.out.println(sum);
 
         // 9. Рассчитайте средний платеж по заказам, сделанным 14-марта-2021.
-        List<Product> averagePaymentOfOrders = customers.stream()
+        double averagePayment = customers.stream()
                 .flatMap(customer -> customer.getOrders().stream())
                 .filter(order -> order.getOrderDate().isEqual(LocalDate.of(2021, 3, 14)))
                 .flatMap(order -> order.getProducts().stream())
-                .toList();
-        BigDecimal averagePayment = averagePaymentOfOrders.stream()
-                .map(Product::getPrice)
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
-        BigDecimal totalPayment = averagePayment.divide(new BigDecimal(averagePaymentOfOrders.size()), 2, RoundingMode.HALF_UP);
+                .mapToDouble(product -> product.getPrice().doubleValue())
+                .average()
+                .orElse(0.0);
+
+        System.out.println("Средний платеж: " + averagePayment);
 
         //10. Получите набор статистических данных (сумма, среднее, максимум, минимум, количество) для всех продуктов категории "Книги".
         List<Product> books = customers.stream()
